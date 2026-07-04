@@ -11,10 +11,7 @@
         <form @submit.prevent="queueBroadcast">
           <div class="form-group">
             <label class="form-label">Session ID</label>
-            <input type="text" class="form-control" v-model="form.sessionId" list="session-list" required />
-            <datalist id="session-list">
-              <option v-for="s in savedSessions" :key="s" :value="s"></option>
-            </datalist>
+            <input type="text" class="form-control" value="Primary Session (Auto)" disabled />
           </div>
           
           <div class="form-group">
@@ -42,9 +39,7 @@
       <div class="glass-panel" style="flex: 2;">
         <div class="d-flex justify-between mb-4 align-center">
           <h3>Live Monitoring</h3>
-          <div class="d-flex gap-2">
-            <input type="text" class="form-control" v-model="viewSessionId" list="session-list" placeholder="Filter by Session ID" style="width: 200px; padding: 6px 12px; margin-bottom: 0;" />
-          </div>
+
         </div>
 
         <div class="stats-grid mt-4">
@@ -79,18 +74,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { fetchApi } from '../services/api';
 
-const viewSessionId = ref('default');
 const rawNumbers = ref('');
 const loading = ref(false);
-const savedSessions = ref<string[]>([]);
+const savedSessions = ref<{id: string, status: string}[]>([]);
 
 const fetchSessions = async () => {
   try {
     const data = await fetchApi('/sessions');
-    savedSessions.value = data.map((s: any) => s.id);
+    savedSessions.value = data;
   } catch (error) {
     console.error('Failed to fetch sessions', error);
   }
@@ -112,9 +106,8 @@ const stats = ref({
 let pollInterval: number | null = null;
 
 const fetchStats = async () => {
-  if (!viewSessionId.value) return;
   try {
-    const data = await fetchApi(`/broadcast/${viewSessionId.value}/stats`);
+    const data = await fetchApi(`/broadcast/default/stats`);
     stats.value = data;
   } catch (error) {
     console.error('Failed to fetch stats:', error);
@@ -188,10 +181,7 @@ const queueBroadcast = async () => {
     const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
     if (fileInput) fileInput.value = '';
     
-    // Immediate fetch
-    if (viewSessionId.value === form.value.sessionId) {
-      fetchStats();
-    }
+    fetchStats();
     
     alert(`Successfully queued ${jobs.length} messages.`);
   } catch (error: any) {
@@ -211,9 +201,7 @@ onUnmounted(() => {
   if (pollInterval) clearInterval(pollInterval);
 });
 
-watch(viewSessionId, () => {
-  fetchStats();
-});
+
 </script>
 
 <style scoped>
